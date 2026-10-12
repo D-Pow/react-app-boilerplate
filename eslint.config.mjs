@@ -171,7 +171,7 @@ export default tseslint.config([
                     'ClassBody.body > PropertyDefinition[decorators.length > 0] > .key',
                 ],
             }],
-            '@stylistic/indent-binary-ops': [ 'error', 4 ],
+            '@stylistic/indent-binary-ops': [ 'error', 4 ], // Same as `indent` but for binary `&&` and `||` statements
             'keyword-spacing': 'error', // Enforce spaces around language keywords, e.g. else would error in `if (foo) {...}else{...}`
             'semi-spacing': 'error', // Enforce spacing after semicolons but never before; exception: `for(;;)`, `;func()`, and similar
             'comma-spacing': [ 'error', { // Enforce spaces only after commas

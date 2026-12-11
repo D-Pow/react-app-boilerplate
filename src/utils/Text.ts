@@ -1,6 +1,73 @@
 import { MimeTypes } from '@/utils/Constants';
 
 
+/**
+ * Copies text to the clipboard.
+ *
+ * Tries the async Clipboard API first. If it's missing (non-HTTPS page) or
+ * rejects (iframe without `allow="clipboard-write"`, document not focused),
+ * then it falls back to the legacy `execCommand('copy')` route.
+ *
+ * Call it directly from a user gesture such as a click handler. Safari refuses
+ * the copy if anything is awaited before this call.
+ *
+ * @param text - The plain text to put on the clipboard.
+ * @returns A promise that resolves to `true` if the text was copied and
+ *   `false` if both methods failed. It never rejects.
+ *
+ * @example
+ * button.addEventListener('click', async () => {
+ *   const copied = await copyText(referenceId);
+ *   showToast(copied ? 'Copied!' : "Couldn't copy");
+ * });
+ */
+export async function copyToClipboard(text: string) {
+    if (navigator.clipboard?.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+
+            return true;
+        } catch {
+            // Blocked by an iframe policy, missing focus or permissions: try the legacy path.
+        }
+    }
+
+    /**
+     * Fallback to copying text with the deprecated `document.execCommand('copy')`.
+     *
+     * It listens for the `copy` event that `execCommand()` fires and replaces the event's data.
+     * This leaves the page's focus, leaves selection and scroll position alone, and doesn't open the virtual
+     * keyboard on mobile.
+     *
+     * Returns `true` only if the browser ran the command and the handler wrote
+     * the text. `execCommand()` can return `true` even when `clipboardData` is
+     * null, and in that case the browser would copy the user's current
+     * selection.
+     */
+    let copied = false;
+
+    function onCopy(event: ClipboardEvent) {
+        if (!event.clipboardData) {
+            return;
+        }
+
+        event.clipboardData.setData('text/plain', text);
+        event.preventDefault();
+        copied = true;
+    }
+
+    document.addEventListener('copy', onCopy);
+
+    try {
+        return document.execCommand('copy') && copied;
+    } catch {
+        return false;
+    } finally {
+        document.removeEventListener('copy', onCopy);
+    }
+}
+
+
 interface Base64EncodeOptions {
     mimeType?: string;
     urlEncode?: boolean;

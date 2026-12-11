@@ -145,6 +145,7 @@ export default tseslint.config([
             'new-cap': [ 'error', { // Enforce PascalCase for any constructor-based function calls
                 newIsCap: true, // Anything using `new` needs to be PascalCase (also means classes need to be PascalCase so that `new myClass()` fails)
                 capIsNew: false, // Don't force `new` to be prepended to PascalCase functions since they aren't all necessarily constructors
+                newIsCapExceptions: [ 'constructor' ], // Allow calling `new obj.constructor()` despite "constructor" being lowercase
             }],
             'func-style': [ 'error', 'declaration', { // Enforce function declarations instead of expressions, i.e. use `function foo() {...}` instead of `const foo = function () {...}`. Object fields are still allowed: `foo.bar = function () {...}`
                 allowArrowFunctions: true, // Allow arrow functions, i.e. allow `const foo = () => {...}` but not `const foo = function () {...}`

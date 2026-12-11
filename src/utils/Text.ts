@@ -1,27 +1,41 @@
 import { MimeTypes } from '@/utils/Constants';
 
 
+interface Base64EncodeOptions {
+    mimeType?: string;
+    urlEncode?: boolean;
+    nullOnFail?: boolean;
+}
+
+interface Base64DecodeOptions {
+    urlDecode?: boolean;
+    nullOnFail?: boolean;
+}
+
 /**
  * Encodes a string with Base64.
  *
  * Optionally, creates a data URL if a `mimeType` is specified.
  *
- * @param {string} str - String to Base64-encode.
- * @param {Object} [options]
- * @param {string} [options.mimeType] - Mime type of the content; include this if you want a [Data URL]{@link https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/Data_URIs}.
- * @param {boolean} [options.urlEncode] - If the string should be Base64-URL-encoded instead of just Base64-encoded (e.g. for crypto).
- * @param {boolean} [options.nullOnFail] - If null should be returned instead of the original string upon failure.
- * @returns {string} - Base64-encoded string (or original string/null on failure).
+ * @param str - String to Base64-encode.
+ * @param [options]
+ * @param [options.mimeType] - Mime type of the content; include this if you want a [Data URL]{@link https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/Data_URIs}.
+ * @param [options.urlEncode] - If the string should be Base64-URL-encoded instead of just Base64-encoded (e.g. for crypto).
+ * @param [options.nullOnFail] - If null should be returned instead of the original string upon failure.
+ * @returns Base64-encoded string (or original string/null on failure).
  *
  * @see [Why `urlEncode` needs to be specified]{@link https://developer.mozilla.org/en-US/docs/Glossary/Base64#the_unicode_problem}
  * @see [Base64 vs Base64-URL]{@link https://stackoverflow.com/questions/28100601/decode-url-safe-base64-in-javascript-browser-side}
  * @see [Verifying JWT which uses Base64-URL-encoded strings]{@link https://stackoverflow.com/questions/56357330/how-to-verify-an-es256-jwt-token-using-web-crypto-when-public-key-is-distributed}
  */
-export function base64Encode(str, {
+export function base64Encode(str: string, options: Base64EncodeOptions & { nullOnFail: true }): string | null;
+export function base64Encode(str: string, options?: Base64EncodeOptions & { nullOnFail?: false }): string;
+export function base64Encode(str: string, options?: Base64EncodeOptions): string | null;
+export function base64Encode(str: string, {
     mimeType = '',
     urlEncode = false,
     nullOnFail = false,
-} = {}) {
+}: Base64EncodeOptions = {}) {
     try {
         const base64String = urlEncode
             ? btoa(unescape(encodeURIComponent(str)))
@@ -41,16 +55,19 @@ export function base64Encode(str, {
 /**
  * Decodes a Base64-encoded string.
  *
- * @param {string} str - String to Base64-decode.
- * @param {Object} options
- * @param {boolean} [options.urlDecode] - If the string was Base64-URL-encoded instead of just Base64-encoded (e.g. for crypto).
- * @param {boolean} [options.nullOnFail] - If null should be returned instead of the original string upon failure.
- * @returns {string} - Base64-decoded string (or original string/null on failure).
+ * @param str - String to Base64-decode.
+ * @param options
+ * @param [options.urlDecode] - If the string was Base64-URL-encoded instead of just Base64-encoded (e.g. for crypto).
+ * @param [options.nullOnFail] - If null should be returned instead of the original string upon failure.
+ * @returns Base64-decoded string (or original string/null on failure).
  */
-export function base64Decode(str, {
+export function base64Decode(str: string, options: Base64DecodeOptions & { nullOnFail: true }): string | null;
+export function base64Decode(str: string, options?: Base64DecodeOptions & { nullOnFail?: false }): string;
+export function base64Decode(str: string, options?: Base64DecodeOptions): string | null;
+export function base64Decode(str: string, {
     urlDecode = false,
     nullOnFail = false,
-} = {}) {
+}: Base64DecodeOptions = {}) {
     try {
         return urlDecode
             ? decodeURIComponent(escape(atob(str)))
@@ -63,11 +80,8 @@ export function base64Decode(str, {
 
 /**
  * Encodes a string with Base64-URL encoding.
- *
- * @param {string} str
- * @returns {string}
  */
-export function base64UrlEncode(str) {
+export function base64UrlEncode(str: string) {
     return btoa(str)
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
@@ -76,11 +90,8 @@ export function base64UrlEncode(str) {
 
 /**
  * Decodes a Base64-URL-encoded string.
- *
- * @param {string} str
- * @returns {string}
  */
-export function base64UrlDecode(str) {
+export function base64UrlDecode(str: string) {
     let strWithValidChars = str
         .replace(/-/g, '+')
         .replace(/_/g, '/');
@@ -126,9 +137,9 @@ export function base64UrlDecode(str) {
  * `'hello world'` (`decode == true`) would be extracted
  * from `'data:text/plain;base64,aGVsbG8gd29ybGQ='`.
  *
- * @param {string} dataUrl - Base64 data URL, including the `data`/`base64` header content.
- * @param {boolean} [decode=false] - Decode the Base64 content string.
- * @returns {string} - The Base64 content from the data URL.
+ * @param dataUrl - Base64 data URL, including the `data`/`base64` header content.
+ * @param [decode=false] - Decode the Base64 content string.
+ * @returns The Base64 content from the data URL.
  */
 export function getTextFromBase64DataUrl(dataUrl = '', decode = false) {
     const encodedContentString = dataUrl.replace(/(.*?base64,)/, '');
@@ -147,12 +158,12 @@ export function getTextFromBase64DataUrl(dataUrl = '', decode = false) {
  * e.g. `image/svg+xml` would be extracted
  * from `data:image/svg+xml;base64,aGVsbG8gd29ybGQ=`.
  *
- * @param {string} dataUrl - Base64 data URL, including the `data`/`base64` header content.
- * @returns {string} - The mime type from the data URL.
+ * @param dataUrl - Base64 data URL, including the `data`/`base64` header content.
+ * @returns The mime type from the data URL.
  */
 export function getMimeTypeFromDataUrl(dataUrl = '') {
     try {
-        return dataUrl.match(/(?<=data:)[^;]+/)[0];
+        return dataUrl.match(/(?<=data:)[^;]+/)?.[0] ?? null;
     } catch (e) {
         // Could not find match, likely a malformed data URL
     }
@@ -164,10 +175,10 @@ export function getMimeTypeFromDataUrl(dataUrl = '') {
 /**
  * Converts a Blob's data to Base64.
  *
- * @param {Blob} blob - Blob whose data to convert.
- * @returns {Promise<FileReader['result']>} - Base64 string of the data.
+ * @param blob - Blob whose data to convert.
+ * @returns Base64 string of the data.
  */
-export async function blobToBase64(blob) {
+export async function blobToBase64(blob: Blob): Promise<FileReader['result']> {
     // FileReader uses callbacks, so we must use the basic Promise API
     return await new Promise((res, rej) => {
         const reader = new FileReader();
@@ -193,16 +204,16 @@ export async function blobToBase64(blob) {
  *     fileName: 'my-file.png',
  * });
  *
- * @param {HTMLImageElement} img - Image whose data to convert.
- * @param {Object} [options]
- * @param {string} [options.mimeType] - Desired MIME type of the resulting Base64 string.
- * @param {number} [options.compressionQuality] - Compression quality for lossy image algorithms (e.g. JPEG or WEBP).
- * @returns {string} - Base64 string of the image.
+ * @param img - Image whose data to convert.
+ * @param [options]
+ * @param [options.mimeType] - Desired MIME type of the resulting Base64 string.
+ * @param [options.compressionQuality] - Compression quality for lossy image algorithms (e.g. JPEG or WEBP).
+ * @returns Base64 string of the image.
  *
  * @see [StackOverflow post on common methods for conversion]{@link https://stackoverflow.com/questions/6150289/how-can-i-convert-an-image-into-base64-string-using-javascript/20285053#20285053}
  * @see [MDN docs on `canvas.toDataURL()`]{@link https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toDataURL}
  */
-export function imageToBase64(img, {
+export function imageToBase64(img: HTMLImageElement, {
     mimeType = MimeTypes.PNG,
     compressionQuality = 1,
 } = {}) {
@@ -227,27 +238,28 @@ export function imageToBase64(img, {
  *
  * e.g. `data:image/svg+xml;base64,aGVsbG8gd29ybGQ=`
  *
- * @param {string} dataUrl - Data URL to parse into XML.
- * @returns {Document} - Respective Document object generated from the retrieved XML.
+ * @param dataUrl - Data URL to parse into XML.
+ * @returns Respective Document object generated from the retrieved XML.
  */
-export function getXmlDocFromDataUrl(dataUrl) {
+export function getXmlDocFromDataUrl(dataUrl: string) {
     const mimeType = getMimeTypeFromDataUrl(dataUrl);
     const xmlText = getTextFromBase64DataUrl(dataUrl, true);
     const xmlParser = new DOMParser();
 
-    return xmlParser.parseFromString(xmlText, mimeType || MimeTypes.XML);
+    // Data URLs can hold any MIME type; `DOMParser` throws for those it doesn't support.
+    return xmlParser.parseFromString(xmlText, (mimeType || MimeTypes.XML) as DOMParserSupportedType);
 }
 
 
 /**
  * Stringifies an {@link XMLDocument} since {@code .toString()} just returns {@code [object XMLDocument]}.
  *
- * @param {Document} xmlDoc - XML Document to stringify.
- * @param {Object} [options]
- * @param {boolean} [options.removeHtmlAndBodyTags] - Remove {@code <html><body>[content]</body></html>} tags automatically injected by JS API.
- * @returns {string} - Stringified XML document.
+ * @param xmlDoc - XML Document to stringify.
+ * @param [options]
+ * @param [options.removeHtmlAndBodyTags] - Remove {@code <html><body>[content]</body></html>} tags automatically injected by JS API.
+ * @returns Stringified XML document.
  */
-export function xmlToString(xmlDoc, {
+export function xmlToString(xmlDoc: Document, {
     removeHtmlAndBodyTags = true,
 } = {}) {
     let xmlString = new XMLSerializer().serializeToString(xmlDoc)
@@ -264,13 +276,34 @@ export function xmlToString(xmlDoc, {
 
 
 /**
+ * Element in the JSON passed to {@link createXmlFromJson}.
+ *
+ * Every key other than `elemType` and `children` becomes an attribute on the element.
+ */
+interface XmlJsonElement {
+    /** Tag name of the element; defaults to `div`. */
+    elemType?: string;
+    /** Nested elements; object keys are used as the children's tag names. */
+    children?: XmlJsonElements;
+    [attribute: string]: string | number | boolean | XmlJsonElements | undefined;
+}
+
+/**
+ * Either a list of elements, or a map whose keys are used as the elements' tag names.
+ */
+type XmlJsonElements = Array<XmlJsonElement> | Record<string, XmlJsonElement>;
+
+/**
  * Creates an {@link XMLDocument} from a set of properties in a JSON object/array.
  *
- * @param {(Object|Array<Object>)} json - Collection of properties to convert to elements in the XML document.
- * @param {Object} [xmlDeclarationProperties] - XML document {@link ProcessingInstruction} options for the root {@code <?xml ?>} comment.
- * @returns {(Document|string)} - Converted XML document object/string.
+ * @param json - Collection of properties to convert to elements in the XML document.
+ * @param [xmlDeclarationProperties] - XML document {@link ProcessingInstruction} options for the root {@code <?xml ?>} comment.
+ * @returns Converted XML document object/string.
  */
-export function createXmlFromJson(json, xmlDeclarationProperties = {}) {
+export function createXmlFromJson(
+    json: XmlJsonElements,
+    xmlDeclarationProperties: Partial<ProcessingInstruction> & Record<string, string> = {},
+) {
     if (!xmlDeclarationProperties.standalone) {
         xmlDeclarationProperties.standalone = 'yes';
     }
@@ -290,39 +323,37 @@ export function createXmlFromJson(json, xmlDeclarationProperties = {}) {
 
     xml.body.replaceChildren();  /* Remove <parseerror/> element if present */
 
-    function createXmlChild({
-        elemType = 'div',
-        parent = xml,
-        ...props
-    } = {}) {
+    function createXmlChild(
+        {
+            elemType = 'div',
+            children,
+            ...attributes
+        }: XmlJsonElement,
+        parent: Document | Element = xml,
+    ) {
         const elem = xml.createElement(elemType);
 
-        Object.entries(props).forEach(([ propName, propVal ]) => {
-            if (propName === 'children') {
-                if (Array.isArray(propVal)) {
-                    propVal.forEach(nestedChild => {
-                        createXmlChild({
-                            parent: elem,
-                            ...nestedChild,
-                        });
-                    });
-                } else {
-                    Object.entries(propVal).forEach(([ childElemType, childProps ]) => {
-                        createXmlChild({
-                            parent: elem,
-                            elemType: childElemType,
-                            ...childProps,
-                        });
-                    });
-                }
-            } else {
-                elem.setAttribute(propName, propVal);
-            }
+        Object.entries(attributes).forEach(([ attributeName, attributeVal ]) => {
+            elem.setAttribute(attributeName, String(attributeVal));
         });
 
+        if (Array.isArray(children)) {
+            children.forEach(nestedChild => {
+                createXmlChild(nestedChild, elem);
+            });
+        } else if (children) {
+            Object.entries(children).forEach(([ childElemType, childProps ]) => {
+                createXmlChild({
+                    elemType: childElemType,
+                    ...childProps,
+                }, elem);
+            });
+        }
+
         // Append to either the top-level <body/> elem or the specified non-body element.
-        // noinspection BadExpressionStatementJS - Using nullish coalescing operator as function call confuses some IDEs.
-        parent.body?.appendChild?.(elem) ?? parent.appendChild(elem);
+        const appendTarget = (parent instanceof Document && parent.body) || parent;
+
+        appendTarget.appendChild(elem);
 
         return elem;
     }
@@ -363,17 +394,17 @@ export function createXmlFromJson(json, xmlDeclarationProperties = {}) {
  * byteArrayToHexString(myData, { hexPrefix: '0x', hexDelimiter: ' ' });
  * // Output: '0xAA 0xBB 0xCC'
  *
- * @param {Array | ArrayLike | ArrayBuffer | ArrayBufferLike} uint8Array - Buffer to convert to a hex string.
- * @param {Object} [options]
- * @param {string} [options.hexPrefix] - Prefix to add to each hex entry (e.g. `0x`, `%00`, etc.).
- * @param {string} [options.hexDelimiter] - Delimiter to use when joining all hex entries as a string (is not prepended to the first hex entry).
- * @param {boolean} [options.asArray] - Return an array of hex strings instead of one joined string.
- * @returns {string} - The hex representation of the buffer.
+ * @param uint8Array - Buffer to convert to a hex string.
+ * @param [options]
+ * @param [options.hexPrefix] - Prefix to add to each hex entry (e.g. `0x`, `%00`, etc.).
+ * @param [options.hexDelimiter] - Delimiter to use when joining all hex entries as a string (is not prepended to the first hex entry).
+ * @param [options.asArray] - Return an array of hex strings instead of one joined string.
+ * @returns The hex representation of the buffer.
  *
  * @see [StackOverflow post about encoding emojis/symbols to UTF-8 strings]{@link https://stackoverflow.com/questions/48419167/how-to-convert-one-emoji-character-to-unicode-codepoint-number-in-javascript}
  * @see [StackOverflow post about decoding UTF-8]{@link https://stackoverflow.com/questions/13356493/decode-utf-8-with-javascript}
  */
-export function byteArrayToHexString(uint8Array, {
+export function byteArrayToHexString(uint8Array: Array<unknown> | ArrayLike<unknown> | ArrayBuffer | ArrayBufferLike, {
     hexPrefix = '',
     hexDelimiter = '',
     asArray = false,
@@ -381,6 +412,7 @@ export function byteArrayToHexString(uint8Array, {
     // TODO Support types of ArrayBuffers other than Uint8Array
     // Convert buffer to bytes via spread - Yes, this needs to be cast to an array even though it has its own `.map()` function.
     // Then, convert bytes to readable hex string.
+    // @ts-ignore - Assume the arg has an iterator function
     const hexStrings = [ ...uint8Array ].map(byte => byte.toString(16).padStart(2, '0'));
     const hexStringsWithPrefixes = hexStrings.map(hexString => `${hexPrefix}${hexString}`);
 
@@ -405,19 +437,19 @@ export function byteArrayToHexString(uint8Array, {
  * // Output: Original 'some emoji' text
  *
  *
- * @param {string} hexString - String of hexadecimal characters to convert to a byte array.
- * @returns {Uint8Array} - Byte array containing the values in the specified hexadecimal string.
+ * @param hexString - String of hexadecimal characters to convert to a byte array.
+ * @returns Byte array containing the values in the specified hexadecimal string.
  *
  * @see [Hex to byte array StackOverflow post]{@link https://stackoverflow.com/questions/14603205/how-to-convert-hex-string-into-a-bytes-array-and-a-bytes-array-in-the-hex-strin/69980864#69980864}
  */
-export function hexStringToByteArray(hexString) {
+export function hexStringToByteArray(hexString: string) {
     if (hexString.length % 2 !== 0) {
         throw 'Must have an even number of hex digits to convert to bytes';
     }
 
     const numBytes = hexString.length / 2;
 
-    const byteArray = Array.from({ length: numBytes }).reduce((uint8Array, byte, i) => {
+    const byteArray = Array.from({ length: numBytes }).reduce((uint8Array: Uint8Array, byte, i) => {
         const bytesStr = hexString.substr(i * 2, 2);
 
         uint8Array[i] = parseInt(bytesStr, 16);
@@ -438,15 +470,15 @@ export function hexStringToByteArray(hexString) {
  * maskBeginningChars(creditCardNumber, 4, { maskChar: '*' });
  * // Output: '************1234'
  *
- * @param {(string|any)} str - String whose characters will be masked; non-strings will be cast to a string.
- * @param {number} numChars - Number of characters to mask.
- * @param {Object} [options]
- * @param {string} [options.maskChar] - Character with which to mask the string.
- * @return {string} - The masked string.
+ * @param str - String whose characters will be masked; non-strings will be cast to a string.
+ * @param numChars - Number of characters to mask.
+ * @param [options]
+ * @param [options.maskChar] - Character with which to mask the string.
+ * @return The masked string.
  *
  * @see [`padStart()` MDN docs]{@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/padStart}
  */
-export function maskBeginningChars(str, numChars, {
+export function maskBeginningChars(str: string, numChars: number, {
     maskChar = '',
 } = {}) {
     str = `${str}`;
@@ -461,14 +493,14 @@ export function maskBeginningChars(str, numChars, {
 /**
  * Converts hyphen-case and snake_case to camelCase.
  *
- * @param {string} str - Hyphen/snake-case string to convert to camelCase.
- * @param {Object} [options]
- * @param {boolean} [options.pascalCase] - Uppercase the first letter to make it PascalCase instead of camelCase.
- * @returns {string} - camelCase version of the passed string.
+ * @param str - Hyphen/snake-case string to convert to camelCase.
+ * @param [options]
+ * @param [options.pascalCase] - Uppercase the first letter to make it PascalCase instead of camelCase.
+ * @returns camelCase version of the passed string.
  *
  * @see [String.replace(regex, func)]{@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#specifying_a_function_as_a_parameter}
  */
-export function hyphenOrSnakeCaseToCamelCase(str, {
+export function hyphenOrSnakeCaseToCamelCase(str: string, {
     pascalCase = false,
 } = {}) {
     const camelCaseStr = str.replace(/[-_]+([^-_])/g, (fullStrMatch, matchGroup) => {
@@ -488,12 +520,12 @@ export function hyphenOrSnakeCaseToCamelCase(str, {
 /**
  * Converts string from camelCase to hyphen-case or snake_case.
  *
- * @param {string} str - camelCase string to convert.
- * @param {Object} [options]
- * @param {boolean} [options.snakeCase] - Convert to snake_case instead of hyphen-case.
- * @returns {string} - Converted string.
+ * @param str - camelCase string to convert.
+ * @param [options]
+ * @param [options.snakeCase] - Convert to snake_case instead of hyphen-case.
+ * @returns Converted string.
  */
-export function camelCaseToHyphenOrSnakeCase(str, {
+export function camelCaseToHyphenOrSnakeCase(str: string, {
     snakeCase = false,
 } = {}) {
     return str.replace(/(?<=[a-z])([A-Z])/g, matchGroup => {
@@ -505,12 +537,12 @@ export function camelCaseToHyphenOrSnakeCase(str, {
 /**
  * Capitalizes the first `numChars` characters of a string.
  *
- * @param {string} str - String to capitalize.
- * @param {Object} [options]
- * @param {number} [options.numChars] - Number of characters to capitalize.
- * @returns {string} - The string with the desired number of characters capitalized.
+ * @param str - String to capitalize.
+ * @param [options]
+ * @param [options.numChars] - Number of characters to capitalize.
+ * @returns The string with the desired number of characters capitalized.
  */
-export function capitalizeFirstLetters(str, {
+export function capitalizeFirstLetters(str: string, {
     numChars = 1,
 } = {}) {
     return str.replace(new RegExp(`^(.{0,${numChars}})`), (fullStrMatch, matchGroup) => {
@@ -532,17 +564,20 @@ export function capitalizeFirstLetters(str, {
  * // Results in a string array of the form `(.*).js(x)?(.ext)?`
  * // [ 'a.js', 'b.js.ext', 'c.jsx', 'd.jsx.ext' ]
  *
- * @param {(string|string[])} stringsToModify - Strings in which to execute the replacement.
- * @param {Parameters<string['replace']>[0]} toReplaceMatcher - Regex with match group to replace.
- * @param {Parameters<string['replace']>[1]} replacement - Text with which the match group should be replaced.
- * @returns {*}
+ * @param stringsToModify - Strings in which to execute the replacement.
+ * @param toReplaceMatcher - Regex with match group to replace.
+ * @param replacement - Text with which the match group should be replaced.
  */
-export function replaceStringsContent(stringsToModify, toReplaceMatcher, replacement) {
-    const modifyString = str => str.replace(toReplaceMatcher, (fullMatch, matchGroupToReplace, matchGroupNumber, fullStr) =>
+export function replaceStringsContent(
+    stringsToModify: string | string[],
+    toReplaceMatcher: Parameters<string['replace']>[0],
+    replacement: Parameters<string['replace']>[1],
+) {
+    const modifyString = (str: string) => str.replace(toReplaceMatcher, (fullMatch, matchGroupToReplace, matchGroupNumber, fullStr) =>
         fullMatch.replace(matchGroupToReplace, replacement),
     );
 
-    if (typeof stringsToModify === typeof '') {
+    if (typeof stringsToModify === 'string') {
         return modifyString(stringsToModify);
     }
 
@@ -556,13 +591,13 @@ export function replaceStringsContent(stringsToModify, toReplaceMatcher, replace
  * @example Sample usage
  * const parsedString = parseStringTemplate`My string that I want to parse for ${reasons}`;
  *
- * @param {String[]} templateStrings - Template string that was split into an array of parts from JS engine parsing.
- * @param {String[]} substitutions - String content added to the template string via `${}`.
- * @returns {String} - Final parsed string.
+ * @param templateStrings - Template string that was split into an array of parts from JS engine parsing.
+ * @param substitutions - String content added to the template string via `${}`.
+ * @returns Final parsed string.
  *
  * @see [Example: Creating data URIs via template strings]{@link https://2ality.com/2019/10/eval-via-import.html#creating-data-uris-via-tagged-templates}
  */
-function parseStringTemplate(templateStrings, ...substitutions) {
+function parseStringTemplate(templateStrings: TemplateStringsArray, ...substitutions: unknown[]) {
     /**
      * The template string array always has 1 more entry in it than the substitutions array,
      * where the first and last entry in `templateStrings.raw` are the first/last non-substituted
@@ -597,10 +632,10 @@ function parseStringTemplate(templateStrings, ...substitutions) {
 /**
  * Extracts all quoted strings nested within a single string.
  *
- * @param {string} str - String from which to extract quoted string content.
- * @returns {string[]} - All quoted strings.
+ * @param str - String from which to extract quoted string content.
+ * @returns All quoted strings.
  */
-export function extractQuotedStrings(str) {
+export function extractQuotedStrings(str: string) {
     /**
      * (quote)
      * (non-capturing group since we don't care about the inner content without the outer strings
@@ -623,15 +658,14 @@ export function extractQuotedStrings(str) {
  * Gets all the letters of the english alphabet.
  *
  * @param [options]
- * @param {boolean} [options.lowercase=true] - If lowercase letters should be included.
- * @param {boolean} [options.uppercase=true] - If uppercase letters should be included.
- * @returns {string[]}
+ * @param [options.lowercase=true] - If lowercase letters should be included.
+ * @param [options.uppercase=true] - If uppercase letters should be included.
  */
 export function getEnglishAlphabet({
     lowercase = true,
     uppercase = true,
 } = {}) {
-    const getUpperOrLowerCaseAlphabetFromA = startCharCode => Array.from({ length: 26 })
+    const getUpperOrLowerCaseAlphabetFromA = (startCharCode: number) => Array.from({ length: 26 })
         .map((nul, index) => index + startCharCode)
         .map(charCode => String.fromCharCode(charCode));
     const alphabetLowercase = getUpperOrLowerCaseAlphabetFromA('a'.charCodeAt(0));
